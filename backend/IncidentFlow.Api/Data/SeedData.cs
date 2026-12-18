@@ -1059,5 +1059,201 @@ public static class SeedData
                     "changed task status: Shed non-essential load on the racks in Building 9 -> IN_PROGRESS", 42),
             ]
         ),
+        // ---- 16. A security incident rather than an outage. Nothing is
+        // down, which is exactly why this one is worth showing: the same
+        // process handles "a key got out" as handles "the database fell
+        // over", and it pulls Legal in alongside the engineers.
+        new(
+            "Service account key for the billing exporter leaked in a public repo",
+            "A long-lived service account key with read access to the billing export bucket was committed "
+                + "to a public GitHub repository eleven days ago. The key is valid and nothing is down - "
+                + "the question is what it was used for before we found it.",
+            Severity.CRITICAL,
+            IncidentStatus.INVESTIGATING,
+            "CORE",
+            "victor.chang@example.com",
+            CreatedMinutesAgo: 47,
+            AcknowledgedMinutesAgo: 44,
+            AcknowledgedByEmail: "charles.nwosu@example.com",
+            ResolvedMinutesAgo: null,
+            EscalatedMinutesAgo: 42,
+            CommanderEmail: "charles.nwosu@example.com",
+            ParticipantEmails:
+            [
+                "victor.chang@example.com",
+                "charles.nwosu@example.com",
+                "sophie.marchand@example.com",
+                "marcus.webb@example.com",
+                "diane.kowalczyk@example.com",
+                "ahmed.farouk@example.com",
+            ],
+            Tasks:
+            [
+                new("Revoke the key and rotate the service account", IncidentTaskStatus.DONE,
+                    "victor.chang@example.com"),
+                new("Pull 11 days of access logs for that account", IncidentTaskStatus.IN_PROGRESS,
+                    "marcus.webb@example.com"),
+                new("Work out whether any customer data was read", IncidentTaskStatus.IN_PROGRESS,
+                    "sophie.marchand@example.com"),
+                new("Assess whether this is notifiable, and to whom", IncidentTaskStatus.TODO,
+                    "ahmed.farouk@example.com"),
+                new("Scan every public repo for other committed credentials", IncidentTaskStatus.TODO,
+                    "victor.chang@example.com"),
+            ],
+            Comments:
+            [
+                new("victor.chang@example.com",
+                    "Key is revoked as of three minutes ago. It was live for eleven days, so the real work "
+                        + "is the access log review, not the rotation.", 44),
+                new("charles.nwosu@example.com",
+                    "Taking commander. Treating this as a possible data incident until the logs say "
+                        + "otherwise, not the other way round.", 42),
+                new("marcus.webb@example.com",
+                    "Eleven days of logs pulled. First pass shows no reads from outside our own CI ranges, "
+                        + "but I want a second pair of eyes before anyone relies on that.", 22),
+                new("diane.kowalczyk@example.com",
+                    "Noted. Nothing goes to a regulator or a customer until we have the log review in "
+                        + "writing - and if it turns out data was read, it goes out the same day.", 14),
+            ],
+            Activity:
+            [
+                new("victor.chang@example.com", "created the incident", 47),
+                new("charles.nwosu@example.com", "acknowledged the incident", 44),
+                new("charles.nwosu@example.com", "escalated the incident to Core Systems & Experiences leadership", 42),
+                new("charles.nwosu@example.com", "was assigned as Incident Commander", 41),
+                new("charles.nwosu@example.com", "changed status: OPEN -> INVESTIGATING", 40),
+                new("victor.chang@example.com",
+                    "changed task status: Revoke the key and rotate the service account -> DONE", 44),
+                new("marcus.webb@example.com",
+                    "changed task status: Pull 11 days of access logs for that account -> IN_PROGRESS", 38),
+            ]
+        ),
+
+        // ---- 17. Abuse rather than failure: everything is working exactly
+        // as built, and that is the problem. Includes the content moderation
+        // contractor, because the people who see this first are usually not
+        // the engineers.
+        new(
+            "Coordinated spam uploads slipping past the moderation classifier",
+            "About 4,000 near-identical videos have been uploaded from roughly 600 new accounts in the "
+                + "last two hours, all pointing at the same off-platform payment page. The classifier "
+                + "scores them as clean because each one is just different enough.",
+            Severity.HIGH,
+            IncidentStatus.OPEN,
+            "YOUTUBE",
+            "andre.kowalski@example.com",
+            CreatedMinutesAgo: 31,
+            AcknowledgedMinutesAgo: null,
+            AcknowledgedByEmail: null,
+            ResolvedMinutesAgo: null,
+            EscalatedMinutesAgo: null,
+            CommanderEmail: null,
+            ParticipantEmails:
+            [
+                "andre.kowalski@example.com",
+                "adaeze.okoro@example.com",
+                "noah.blackwood@example.com",
+                "yuki.nakamura@example.com",
+                "rebecca.stern@example.com",
+            ],
+            Tasks:
+            [
+                new("Pull the full list of accounts in the cluster", IncidentTaskStatus.DONE,
+                    "yuki.nakamura@example.com"),
+                new("Rate-limit new-account uploads from the source ranges", IncidentTaskStatus.IN_PROGRESS,
+                    "noah.blackwood@example.com"),
+                new("Get the payment page added to the blocklist", IncidentTaskStatus.TODO,
+                    "rebecca.stern@example.com"),
+                new("Queue the cluster for human review before any takedown", IncidentTaskStatus.TODO,
+                    "andre.kowalski@example.com"),
+            ],
+            Comments:
+            [
+                new("andre.kowalski@example.com",
+                    "Moderation queue is full of the same video with the intro trimmed by a second or two "
+                        + "each time. Six hundred accounts, all created this week.", 30),
+                new("yuki.nakamura@example.com",
+                    "They are clustered on three ASNs and the upload timing is on a fixed interval. This "
+                        + "is scripted, not a trend.", 18),
+                new("adaeze.okoro@example.com",
+                    "Rate-limit first, takedowns after human review. I would rather be an hour slower than "
+                        + "remove four thousand videos on a classifier we already know is wrong here.", 9),
+            ],
+            Activity:
+            [
+                new("andre.kowalski@example.com", "created the incident", 31),
+                new("yuki.nakamura@example.com", "joined the incident", 20),
+                new("adaeze.okoro@example.com", "joined the incident", 11),
+                new("yuki.nakamura@example.com",
+                    "changed task status: Pull the full list of accounts in the cluster -> DONE", 16),
+                new("noah.blackwood@example.com",
+                    "changed task status: Rate-limit new-account uploads from the source ranges -> IN_PROGRESS", 8),
+            ]
+        ),
+
+        // ---- 18. Nothing technical at all. Somebody could be sent to
+        // hospital by this one, which is a useful reminder that severity is
+        // about consequences and not about how much engineering is involved.
+        new(
+            "Allergen labelling wrong on the Building 7 cafe hot counter",
+            "The hot counter in Building 7 ran a dish containing sesame under a label that did not list "
+                + "it, for roughly ninety minutes of the lunch service. Around 300 people were served "
+                + "from that counter in the window.",
+            Severity.HIGH,
+            IncidentStatus.INVESTIGATING,
+            "CAMPUS",
+            "giulia.ferraro@example.com",
+            CreatedMinutesAgo: 58,
+            AcknowledgedMinutesAgo: 55,
+            AcknowledgedByEmail: "miguel.ferreira@example.com",
+            ResolvedMinutesAgo: null,
+            EscalatedMinutesAgo: 52,
+            CommanderEmail: "miguel.ferreira@example.com",
+            ParticipantEmails:
+            [
+                "giulia.ferraro@example.com",
+                "miguel.ferreira@example.com",
+                "nadia.rahman@example.com",
+                "amara.nwachukwu@example.com",
+                "grace.okafor@example.com",
+            ],
+            Tasks:
+            [
+                new("Close the counter and pull the remaining dish", IncidentTaskStatus.DONE,
+                    "giulia.ferraro@example.com"),
+                new("Get a notice up at every entrance to the cafe", IncidentTaskStatus.DONE,
+                    "grace.okafor@example.com"),
+                new("Send a campus-wide notice naming the dish and the window", IncidentTaskStatus.IN_PROGRESS,
+                    "amara.nwachukwu@example.com"),
+                new("Have the on-site clinic standing by for the rest of the day", IncidentTaskStatus.DONE,
+                    "nadia.rahman@example.com"),
+                new("Audit every label against the supplier spec before tomorrow", IncidentTaskStatus.TODO,
+                    "giulia.ferraro@example.com"),
+            ],
+            Comments:
+            [
+                new("giulia.ferraro@example.com",
+                    "Supplier changed the recipe and the spec sheet, we printed from the old one. Counter "
+                        + "is closed and the dish is pulled.", 56),
+                new("nadia.rahman@example.com",
+                    "Clinic is staffed and has epinephrine on hand. No reactions reported so far, but the "
+                        + "window only closed twenty minutes ago.", 40),
+                new("amara.nwachukwu@example.com",
+                    "Campus-wide notice going out now - dish name, counter, and the exact time window, so "
+                        + "people can work out whether it affects them rather than guessing.", 12),
+            ],
+            Activity:
+            [
+                new("giulia.ferraro@example.com", "created the incident", 58),
+                new("miguel.ferreira@example.com", "acknowledged the incident", 55),
+                new("miguel.ferreira@example.com", "escalated the incident to Campus Operations & Hospitality leadership", 52),
+                new("miguel.ferreira@example.com", "was assigned as Incident Commander", 51),
+                new("miguel.ferreira@example.com", "changed status: OPEN -> INVESTIGATING", 50),
+                new("giulia.ferraro@example.com",
+                    "changed task status: Close the counter and pull the remaining dish -> DONE", 54),
+                new("nadia.rahman@example.com",
+                    "changed task status: Have the on-site clinic standing by for the rest of the day -> DONE", 38),
+            ]
+        ),
     ];
 }
