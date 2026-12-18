@@ -66,6 +66,12 @@ public abstract class IntegrationTestBase : IAsyncLifetime
             // created itself.
             builder.UseSetting("Seed:DemoEmployees", SeedDemoEmployees ? "true" : "false");
 
+            // The demo incident board is never seeded in tests. Every test
+            // here asserts on incidents it created itself, so eight
+            // pre-existing ones would break counts and filter assertions
+            // for no benefit.
+            builder.UseSetting("Seed:DemoIncidents", "false");
+
             builder.ConfigureServices(services =>
             {
                 services.RemoveAll<DbContextOptions<AppDbContext>>();

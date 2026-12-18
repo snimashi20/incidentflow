@@ -66,6 +66,18 @@ services:
       # not a throwaway local database. The 14 departments are seeded either
       # way - the app needs them to work at all.
       Seed__DemoEmployees: ${SEED_DEMO_EMPLOYEES:-true}
+      # Whether to insert the demo incident board (SeedData.DemoIncidents) -
+      # eight incidents with tasks, discussion and activity, so a fresh
+      # database has something to look at. Needs the demo employees, since
+      # the incidents belong to them.
+      Seed__DemoIncidents: ${SEED_DEMO_INCIDENTS:-true}
+      # Set to true for ONE startup to delete the seeded incidents and write
+      # them again with current timestamps. Seeded incidents age like any
+      # other row, so after a few days the board reads as stale and every SLA
+      # clock shows as long breached - this is how you get it fresh again
+      # before taking screenshots. Incidents you created yourself are never
+      # touched, only those whose titles match the seed data.
+      Seed__RefreshDemoIncidents: ${SEED_REFRESH_INCIDENTS:-false}
       # Makes `dotnet watch` poll the filesystem on a timer instead of waiting
       # for OS file-change notifications. Needed for the same reason as the
       # frontend's server.watch.usePolling (see frontend/vite.config.ts):

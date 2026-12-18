@@ -208,9 +208,21 @@ using (var scope = app.Services.CreateScope())
     // "false" means yes, which keeps local development zero-config.
     var seedDemoEmployees = !bool.TryParse(builder.Configuration["Seed:DemoEmployees"], out var seedFlag) || seedFlag;
 
+    // The demo incident board (SeedData.DemoIncidents). On by default for the
+    // same reason as the employees: a brand new database that opens on an
+    // empty list tells you nothing about what the app does.
+    var seedDemoIncidents = !bool.TryParse(builder.Configuration["Seed:DemoIncidents"], out var incidentFlag) || incidentFlag;
+
+    // Off by default. Turn it on (Seed__RefreshDemoIncidents=true) to delete
+    // the seeded incidents and write them again with current timestamps -
+    // worth doing before recording a demo, since seeded incidents otherwise
+    // age and every SLA clock eventually reads as long breached. Only
+    // incidents whose titles match the seed data are touched.
+    var refreshDemoIncidents = bool.TryParse(builder.Configuration["Seed:RefreshDemoIncidents"], out var refreshFlag) && refreshFlag;
+
     try
     {
-        await DatabaseSeeder.SeedAsync(db, seedDemoEmployees, logger);
+        await DatabaseSeeder.SeedAsync(db, seedDemoEmployees, logger, seedDemoIncidents, refreshDemoIncidents);
     }
     // DbException is the provider-independent base class, so this catch
     // works the same for Postgres in Docker and for the SQLite database the

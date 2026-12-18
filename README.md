@@ -153,6 +153,48 @@ insert logic is in `DatabaseSeeder.cs`. Every demo account uses the password
 the demo people - departments are always seeded, since registration requires
 picking one.
 
+### The demo incident board
+
+On top of those people, the seeder inserts eight incidents so a fresh
+database opens on a working board instead of an empty list. They are chosen
+to cover everything the UI has something to say about:
+
+| Incident | Severity | Status | Acknowledgement clock |
+| --- | --- | --- | --- |
+| Checkout API returning 502s for EU card payments | CRITICAL | OPEN | **breached** |
+| Search autocomplete latency spike across APAC | HIGH | OPEN | counting down |
+| Badge readers offline in Building 43 | LOW | OPEN | counting down |
+| Cloud SQL primary failing over repeatedly in us-east1 | CRITICAL | INVESTIGATING | met |
+| Live chat messages delayed by up to 40 seconds | HIGH | INVESTIGATING | met |
+| Play Store install failures on Pixel 9 | MEDIUM | INVESTIGATING | met |
+| Shared build cache corruption turning CI red | HIGH | RESOLVED | met |
+| Workspace SSO login loop for three enterprise tenants | CRITICAL | RESOLVED | met |
+
+Each one carries its own tasks, discussion and activity history, and the
+Cloud SQL incident is the fullest: five tasks at three different stages, six
+people, a named Incident Commander and an eight-entry activity trail.
+
+**Keeping it fresh.** Every seeded timestamp is written as an offset from the
+moment the seeder runs (`CreatedMinutesAgo: 27`), never as a fixed date - so
+the board is always as old as your database, not as old as this file. Seeded
+rows still age, though, and after a few days everything reads as stale with
+the SLA clocks long blown. To rewrite them with current times, set the flag
+in `.env`:
+
+```bash
+SEED_REFRESH_INCIDENTS=true
+```
+
+then restart the backend once and put it back to `false`:
+
+```bash
+docker compose restart backend
+```
+
+This only touches incidents whose titles match the seed data - anything you
+created yourself is left alone. Set `SEED_DEMO_INCIDENTS=false` to skip the
+board entirely.
+
 ---
 
 ## 🛠 Tech Stack
