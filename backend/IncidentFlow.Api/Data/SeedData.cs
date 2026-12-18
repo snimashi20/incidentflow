@@ -661,5 +661,403 @@ public static class SeedData
                 new("olivia.brennan@example.com", "changed status: INVESTIGATING -> RESOLVED", 2602),
             ]
         ),
+        // ---- 9. A CRITICAL that is only four minutes old, so its clock is
+        // still counting (CRITICAL gets 15 minutes). Deliberately has no
+        // commander yet - the page shows "Nobody yet", which is what the
+        // first minutes of a real incident actually look like.
+        new(
+            "Inference fleet OOM-killing serving pods for the Gemini API",
+            "Serving pods in the europe-west4 inference fleet are being OOM-killed within 90 seconds of "
+                + "starting. About a third of the fleet is in a crash loop and the rest is absorbing the "
+                + "traffic, so latency is climbing fast.",
+            Severity.CRITICAL,
+            IncidentStatus.OPEN,
+            "DEEPMIND",
+            "chiara.bianchi@example.com",
+            CreatedMinutesAgo: 4,
+            AcknowledgedMinutesAgo: null,
+            AcknowledgedByEmail: null,
+            ResolvedMinutesAgo: null,
+            EscalatedMinutesAgo: null,
+            CommanderEmail: null,
+            ParticipantEmails:
+            [
+                "chiara.bianchi@example.com",
+                "pavel.novak@example.com",
+                "ingrid.weber@example.com",
+                "yusuf.demir@example.com",
+                "priya.raghavan@example.com",
+                "evelyn.shaw@example.com",
+            ],
+            Tasks:
+            [
+                new("Capture a heap profile from a pod before it is killed", IncidentTaskStatus.IN_PROGRESS,
+                    "pavel.novak@example.com"),
+                new("Roll back to the previous serving image", IncidentTaskStatus.TODO,
+                    "chiara.bianchi@example.com"),
+                new("Shift europe-west4 traffic to us-central1", IncidentTaskStatus.TODO,
+                    "priya.raghavan@example.com"),
+                new("Check whether the new tokenizer raised per-request memory", IncidentTaskStatus.TODO,
+                    "ingrid.weber@example.com"),
+            ],
+            Comments:
+            [
+                new("chiara.bianchi@example.com",
+                    "A third of the europe-west4 fleet is crash-looping. Memory limit is 16GB and pods are "
+                        + "hitting it almost immediately.", 4),
+                new("pavel.novak@example.com",
+                    "The serving image went out 25 minutes ago. Timing lines up exactly.", 2),
+            ],
+            Activity:
+            [
+                new("chiara.bianchi@example.com", "created the incident", 4),
+                new("pavel.novak@example.com", "joined the incident", 3),
+                new("pavel.novak@example.com",
+                    "changed task status: Capture a heap profile from a pod before it is killed -> IN_PROGRESS", 2),
+            ]
+        ),
+
+        // ---- 10. The widest one: seven people from four different
+        // departments, because a payments problem is never only one team's.
+        // Also HIGH and overdue, so it carries a breach badge alongside the
+        // CRITICAL one at the top of the board.
+        new(
+            "Payments reconciliation feed stalled for APAC merchants",
+            "The nightly reconciliation feed has not produced a file for 14 hours. Merchant payouts in "
+                + "APAC are on hold until it does, and support is taking calls from the three largest "
+                + "accounts in the region.",
+            Severity.HIGH,
+            IncidentStatus.OPEN,
+            "GBO",
+            "sandra.yeboah@example.com",
+            CreatedMinutesAgo: 84,
+            AcknowledgedMinutesAgo: null,
+            AcknowledgedByEmail: null,
+            ResolvedMinutesAgo: null,
+            EscalatedMinutesAgo: 40,
+            CommanderEmail: "henrik.dahl@example.com",
+            ParticipantEmails:
+            [
+                "sandra.yeboah@example.com",
+                "henrik.dahl@example.com",
+                "thomas.reinhardt@example.com",
+                "keiko.yamamoto@example.com",
+                "robert.kinsley@example.com",
+                "marcus.webb@example.com",
+                "felix.brandt@example.com",
+            ],
+            Tasks:
+            [
+                new("Confirm how many merchants are waiting on a payout", IncidentTaskStatus.DONE,
+                    "thomas.reinhardt@example.com"),
+                new("Find where the feed job is stuck", IncidentTaskStatus.IN_PROGRESS,
+                    "marcus.webb@example.com"),
+                new("Reconcile yesterday by hand for the top three accounts", IncidentTaskStatus.IN_PROGRESS,
+                    "keiko.yamamoto@example.com"),
+                new("Agree a holding message for merchant support", IncidentTaskStatus.TODO,
+                    "sandra.yeboah@example.com"),
+                new("Decide whether payouts are released before reconciliation", IncidentTaskStatus.TODO,
+                    "robert.kinsley@example.com"),
+            ],
+            Comments:
+            [
+                new("sandra.yeboah@example.com",
+                    "No file since 02:00. Support has had calls from the three biggest APAC accounts "
+                        + "already this morning.", 82),
+                new("marcus.webb@example.com",
+                    "The job is alive but sitting on a lock that was never released. Looks like it died "
+                        + "mid-transaction during the maintenance window.", 55),
+                new("robert.kinsley@example.com",
+                    "Finance will not release payouts against unreconciled totals. Keiko is doing the top "
+                        + "three by hand so the largest merchants are not held up.", 38),
+                new("henrik.dahl@example.com",
+                    "Taking commander on this. Nobody acknowledged it for over an hour, which is the part "
+                        + "we need to fix in the review afterwards.", 36),
+            ],
+            Activity:
+            [
+                new("sandra.yeboah@example.com", "created the incident", 84),
+                new("marcus.webb@example.com", "joined the incident", 58),
+                new("keiko.yamamoto@example.com", "joined the incident", 50),
+                new("henrik.dahl@example.com", "escalated the incident to Global Business Organization leadership", 40),
+                new("henrik.dahl@example.com", "was assigned as Incident Commander", 36),
+                new("marcus.webb@example.com",
+                    "changed task status: Find where the feed job is stuck -> IN_PROGRESS", 54),
+            ]
+        ),
+
+        // ---- 11. MEDIUM and open, comfortably inside its four-hour budget.
+        // A finance problem rather than an engineering one, to show the board
+        // is not only for outages.
+        new(
+            "Quarter-end revenue recognition job failed overnight",
+            "The revenue recognition batch failed partway through and left roughly 9,000 journal entries "
+                + "unposted. Nothing is lost, but the close calendar has no slack in it and the numbers "
+                + "are wrong until it reruns.",
+            Severity.MEDIUM,
+            IncidentStatus.OPEN,
+            "FINANCE",
+            "jonathan.pierce@example.com",
+            CreatedMinutesAgo: 152,
+            AcknowledgedMinutesAgo: null,
+            AcknowledgedByEmail: null,
+            ResolvedMinutesAgo: null,
+            EscalatedMinutesAgo: null,
+            CommanderEmail: null,
+            ParticipantEmails:
+            [
+                "jonathan.pierce@example.com",
+                "keiko.yamamoto@example.com",
+                "nora.lindqvist@example.com",
+            ],
+            Tasks:
+            [
+                new("Work out exactly which entries were left unposted", IncidentTaskStatus.DONE,
+                    "jonathan.pierce@example.com"),
+                new("Rerun the batch from the last clean checkpoint", IncidentTaskStatus.IN_PROGRESS,
+                    "nora.lindqvist@example.com"),
+                new("Re-check the close calendar against the new finish time", IncidentTaskStatus.TODO,
+                    "keiko.yamamoto@example.com"),
+            ],
+            Comments:
+            [
+                new("jonathan.pierce@example.com",
+                    "9,042 entries unposted. The job died on a timeout, not on bad data, so a rerun should "
+                        + "be clean.", 150),
+                new("nora.lindqvist@example.com",
+                    "Rerunning from the 01:40 checkpoint. It took about two hours last quarter.", 66),
+            ],
+            Activity:
+            [
+                new("jonathan.pierce@example.com", "created the incident", 152),
+                new("nora.lindqvist@example.com", "joined the incident", 70),
+                new("nora.lindqvist@example.com",
+                    "changed task status: Rerun the batch from the last clean checkpoint -> IN_PROGRESS", 66),
+            ]
+        ),
+
+        // ---- 12. LOW and being worked on - the quietest combination the
+        // board can show, and a reminder that privacy and legal work runs
+        // through the same process as an outage.
+        new(
+            "Data subject export tool returning truncated archives",
+            "Three data subject access requests came back with archives missing the activity history "
+                + "section. The requests are answerable within the statutory window, but not with files "
+                + "that are quietly incomplete.",
+            Severity.LOW,
+            IncidentStatus.INVESTIGATING,
+            "LEGAL",
+            "ahmed.farouk@example.com",
+            CreatedMinutesAgo: 420,
+            AcknowledgedMinutesAgo: 395,
+            AcknowledgedByEmail: "diane.kowalczyk@example.com",
+            ResolvedMinutesAgo: null,
+            EscalatedMinutesAgo: null,
+            CommanderEmail: "diane.kowalczyk@example.com",
+            ParticipantEmails:
+            [
+                "ahmed.farouk@example.com",
+                "diane.kowalczyk@example.com",
+                "margaret.whitfield@example.com",
+                "victor.chang@example.com",
+            ],
+            Tasks:
+            [
+                new("Reproduce the truncation on a test account", IncidentTaskStatus.DONE,
+                    "victor.chang@example.com"),
+                new("Confirm how many requests since January are affected", IncidentTaskStatus.IN_PROGRESS,
+                    "ahmed.farouk@example.com"),
+                new("Decide whether the three requesters need a corrected export", IncidentTaskStatus.TODO,
+                    "margaret.whitfield@example.com"),
+            ],
+            Comments:
+            [
+                new("ahmed.farouk@example.com",
+                    "Three archives all missing the same section. Too consistent to be a one-off.", 418),
+                new("victor.chang@example.com",
+                    "Reproduced it. The export times out collecting activity history for accounts with more "
+                        + "than about 50,000 events, and writes the archive anyway instead of failing.", 300),
+                new("diane.kowalczyk@example.com",
+                    "Then we reissue all three, and we check every export since January before anyone asks "
+                        + "us to.", 280),
+            ],
+            Activity:
+            [
+                new("ahmed.farouk@example.com", "created the incident", 420),
+                new("diane.kowalczyk@example.com", "acknowledged the incident", 395),
+                new("diane.kowalczyk@example.com", "was assigned as Incident Commander", 392),
+                new("diane.kowalczyk@example.com", "changed status: OPEN -> INVESTIGATING", 390),
+            ]
+        ),
+
+        // ---- 13. MEDIUM, closed earlier today.
+        new(
+            "Campaign landing pages serving stale pricing after CMS publish",
+            "Six campaign landing pages kept serving last quarter's pricing for about two hours after the "
+                + "new pricing went live, because the CDN was not purged as part of the publish step.",
+            Severity.MEDIUM,
+            IncidentStatus.RESOLVED,
+            "MARKETING",
+            "emma.lindgren@example.com",
+            CreatedMinutesAgo: 610,
+            AcknowledgedMinutesAgo: 598,
+            AcknowledgedByEmail: "lucia.moretti@example.com",
+            ResolvedMinutesAgo: 470,
+            EscalatedMinutesAgo: null,
+            CommanderEmail: "lucia.moretti@example.com",
+            ParticipantEmails:
+            [
+                "emma.lindgren@example.com",
+                "lucia.moretti@example.com",
+                "hugo.martins@example.com",
+                "sofia.castellanos@example.com",
+            ],
+            Tasks:
+            [
+                new("List every page still showing old pricing", IncidentTaskStatus.DONE,
+                    "hugo.martins@example.com"),
+                new("Purge the CDN for the affected paths", IncidentTaskStatus.DONE,
+                    "emma.lindgren@example.com"),
+                new("Add a purge step to the publish checklist", IncidentTaskStatus.DONE,
+                    "sofia.castellanos@example.com"),
+            ],
+            Comments:
+            [
+                new("hugo.martins@example.com",
+                    "Six pages, all on the campaign subdomain. Everything on the main site picked the new "
+                        + "pricing up immediately.", 605),
+                new("lucia.moretti@example.com",
+                    "Purged and verified from three regions. Adding the purge to the checklist so publish "
+                        + "cannot silently skip it again.", 470),
+            ],
+            Activity:
+            [
+                new("emma.lindgren@example.com", "created the incident", 610),
+                new("lucia.moretti@example.com", "acknowledged the incident", 598),
+                new("lucia.moretti@example.com", "changed status: OPEN -> INVESTIGATING", 596),
+                new("lucia.moretti@example.com", "changed status: INVESTIGATING -> RESOLVED", 470),
+            ]
+        ),
+
+        // ---- 14. LOW, closed yesterday. Five people, and the two facilities
+        // contractors here also appear on the campus incidents above - which
+        // is the point: the same people turn up across incidents, the way
+        // they do in a real company.
+        new(
+            "New-hire badge provisioning backlog before Monday orientation",
+            "Forty-one new starters had no badge provisioned with orientation due Monday morning. The "
+                + "provisioning queue had been silently failing since the identity system upgrade on "
+                + "Thursday.",
+            Severity.LOW,
+            IncidentStatus.RESOLVED,
+            "PEOPLEOPS",
+            "carmen.ortiz@example.com",
+            CreatedMinutesAgo: 1760,
+            AcknowledgedMinutesAgo: 1735,
+            AcknowledgedByEmail: "amara.nwachukwu@example.com",
+            ResolvedMinutesAgo: 1402,
+            EscalatedMinutesAgo: null,
+            CommanderEmail: "amara.nwachukwu@example.com",
+            ParticipantEmails:
+            [
+                "carmen.ortiz@example.com",
+                "amara.nwachukwu@example.com",
+                "ana.moreira@example.com",
+                "ibrahim.keita@example.com",
+                "dev.patel@example.com",
+            ],
+            Tasks:
+            [
+                new("Get the list of starters with no badge", IncidentTaskStatus.DONE,
+                    "carmen.ortiz@example.com"),
+                new("Drain the stuck provisioning queue", IncidentTaskStatus.DONE,
+                    "dev.patel@example.com"),
+                new("Print and encode the backlog of badges", IncidentTaskStatus.DONE,
+                    "ibrahim.keita@example.com"),
+                new("Add an alert for a provisioning queue that stops moving", IncidentTaskStatus.DONE,
+                    "ana.moreira@example.com"),
+            ],
+            Comments:
+            [
+                new("carmen.ortiz@example.com",
+                    "Forty-one starters, orientation is Monday at 09:00. They cannot get into the building "
+                        + "without badges.", 1758),
+                new("dev.patel@example.com",
+                    "Queue was stuck behind one request that kept retrying since Thursday's upgrade. "
+                        + "Cleared it and the rest went through in about ten minutes.", 1500),
+                new("amara.nwachukwu@example.com",
+                    "All 41 badges printed and ready at reception. Closing - the alert Ana added is what "
+                        + "stops this being a surprise next time.", 1402),
+            ],
+            Activity:
+            [
+                new("carmen.ortiz@example.com", "created the incident", 1760),
+                new("amara.nwachukwu@example.com", "acknowledged the incident", 1735),
+                new("amara.nwachukwu@example.com", "changed status: OPEN -> INVESTIGATING", 1730),
+                new("amara.nwachukwu@example.com", "changed status: INVESTIGATING -> RESOLVED", 1402),
+            ]
+        ),
+
+        // ---- 15. The last department on the board, and a nice illustration
+        // of why facilities and infrastructure end up on the same incident:
+        // the room getting hot is a workplace problem, the machines in it
+        // are not.
+        new(
+            "HVAC failure raising ambient temperature in the Building 9 server room",
+            "Cooling in the Building 9 server room failed at about 06:40. Ambient is at 31C and rising "
+                + "roughly a degree every twenty minutes. Thermal shutdown for the racks in there starts "
+                + "at 38C.",
+            Severity.MEDIUM,
+            IncidentStatus.INVESTIGATING,
+            "REWS",
+            "ana.moreira@example.com",
+            CreatedMinutesAgo: 68,
+            AcknowledgedMinutesAgo: 61,
+            AcknowledgedByEmail: "grace.okafor@example.com",
+            ResolvedMinutesAgo: null,
+            EscalatedMinutesAgo: 55,
+            CommanderEmail: "grace.okafor@example.com",
+            ParticipantEmails:
+            [
+                "ana.moreira@example.com",
+                "grace.okafor@example.com",
+                "ibrahim.keita@example.com",
+                "miguel.ferreira@example.com",
+                "mateo.herrera@example.com",
+            ],
+            Tasks:
+            [
+                new("Get portable cooling units into the room", IncidentTaskStatus.DONE,
+                    "ibrahim.keita@example.com"),
+                new("Call out the HVAC contractor", IncidentTaskStatus.DONE,
+                    "miguel.ferreira@example.com"),
+                new("Shed non-essential load on the racks in Building 9", IncidentTaskStatus.IN_PROGRESS,
+                    "mateo.herrera@example.com"),
+                new("Plan a failover if ambient reaches 36C", IncidentTaskStatus.TODO,
+                    "grace.okafor@example.com"),
+            ],
+            Comments:
+            [
+                new("ana.moreira@example.com",
+                    "Cooling dropped out at 06:40. Ambient 31C and climbing about a degree every twenty "
+                        + "minutes.", 66),
+                new("mateo.herrera@example.com",
+                    "Shedding what I can onto other sites. That buys time, it does not fix the room.", 42),
+                new("grace.okafor@example.com",
+                    "Contractor is 40 minutes out. Portable units are in and the climb has slowed to about "
+                        + "half a degree. We plan the failover anyway rather than find out at 36C.", 20),
+            ],
+            Activity:
+            [
+                new("ana.moreira@example.com", "created the incident", 68),
+                new("grace.okafor@example.com", "acknowledged the incident", 61),
+                new("grace.okafor@example.com", "escalated the incident to Real Estate & Workplace Services leadership", 55),
+                new("grace.okafor@example.com", "changed status: OPEN -> INVESTIGATING", 54),
+                new("ibrahim.keita@example.com",
+                    "changed task status: Get portable cooling units into the room -> DONE", 30),
+                new("mateo.herrera@example.com",
+                    "changed task status: Shed non-essential load on the racks in Building 9 -> IN_PROGRESS", 42),
+            ]
+        ),
     ];
 }
