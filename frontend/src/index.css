@@ -1,549 +1,306 @@
-/* Global styles for the whole app - plain CSS, no framework (like Tailwind)
-   involved. CSS custom properties (the --name variables below) let us reuse
-   the same colors everywhere and change the whole theme from one place. */
+/* ============================================================================
+   IncidentFlow - global stylesheet
+   ----------------------------------------------------------------------------
+   Plain CSS, no framework (no Tailwind, no Bootstrap). It is organised like a
+   small design system, top to bottom:
+
+     1. Design tokens  - the colors/spacing/shadows every rule below reuses
+     2. Base           - resets and defaults for raw HTML elements
+     3. Primitives     - buttons, inputs, badges, cards
+     4. Layout         - the app shell, top bar, page body
+     5. Pages          - auth screens, incident list, incident detail
+     6. Motion         - the few animations, plus the reduced-motion opt-out
+
+   The `--name: value` lines in :root are CSS custom properties ("CSS
+   variables"). Every rule reads colors through them, so the entire theme can
+   be retuned from one block instead of hunting down hex codes in 600 lines.
+   ========================================================================= */
+
+/* ---------------------------------------------------------------------------
+   1. DESIGN TOKENS
+   ------------------------------------------------------------------------ */
 :root {
-  color-scheme: dark; /* tells the browser (and its built-in form controls) to render as a dark theme */
-  --bg: #0f1115;
-  --panel: #171a21;
-  --border: #2a2f3a;
-  --text: #e6e8eb;
-  --muted: #8b93a1;
-  --accent: #4f8cff;
+  color-scheme: dark; /* tells the browser (and its built-in form controls, scrollbars and
+                         autofill styling) that this is a dark UI */
+
+  /* -- Surfaces. Three steps of "height": the page sits furthest back, panels
+        float above it, and raised elements (hovered rows, popovers) above those.
+        Keeping them as distinct steps is what stops a dark UI looking flat. */
+  --bg: #070910;
+  --bg-soft: #0b0e17;
+  --panel: #10131c;
+  --panel-raised: #151926;
+  --panel-inset: #0a0d14;
+
+  /* -- Hairlines. Borders are white at very low opacity rather than a fixed
+        grey, so they sit correctly on top of whatever surface is behind them. */
+  --border: rgba(255, 255, 255, 0.07);
+  --border-strong: rgba(255, 255, 255, 0.13);
+
+  /* -- Text. Four weights of emphasis - anything that is not the main content
+        steps down to --muted or --faint rather than shrinking. */
+  --text: #eaedf4;
+  --text-soft: #c3cad8;
+  --muted: #8b94a8;
+  --faint: #5f687c;
+
+  /* -- Brand. The accent gradient is used for primary buttons, the logo mark
+        and the focus ring, which is what visually ties the screens together. */
+  --accent: #5b8cff;
+  --accent-hot: #7aa2ff;
+  --accent-deep: #3f6ddb;
+  --violet: #a67bff;
+  --cyan: #22d3ee;
+  --gradient: linear-gradient(135deg, var(--accent) 0%, var(--violet) 100%);
+  --gradient-soft: linear-gradient(135deg, rgba(91, 140, 255, 0.16) 0%, rgba(166, 123, 255, 0.14) 100%);
+
+  /* -- Semantic colors. Each one comes as a trio: a readable text/icon color,
+        a translucent fill for badge backgrounds, and a border for the fill.
+        Translucent fills mean one badge style works on every surface. */
+  --ok: #3ddc97;
+  --ok-fill: rgba(61, 220, 151, 0.12);
+  --ok-line: rgba(61, 220, 151, 0.28);
+
+  --warn: #fbbf4a;
+  --warn-fill: rgba(251, 191, 74, 0.12);
+  --warn-line: rgba(251, 191, 74, 0.3);
+
+  --high: #fb8f4a;
+  --high-fill: rgba(251, 143, 74, 0.12);
+  --high-line: rgba(251, 143, 74, 0.3);
+
+  --danger: #ff6b6b;
+  --danger-fill: rgba(255, 107, 107, 0.12);
+  --danger-line: rgba(255, 107, 107, 0.32);
+
+  --info: #63b3ff;
+  --info-fill: rgba(99, 179, 255, 0.12);
+  --info-line: rgba(99, 179, 255, 0.28);
+
+  /* -- Radii and shadows. Naming the radii keeps corners consistent between a
+        badge, a button and a card instead of each guessing its own number. */
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 22px;
+  --r-pill: 999px;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 8px 24px -12px rgba(0, 0, 0, 0.7);
+  --shadow-lg: 0 24px 60px -20px rgba(0, 0, 0, 0.85);
+  --shadow-glow: 0 10px 30px -12px rgba(91, 140, 255, 0.55);
+
+  /* -- One shared easing curve and duration, so everything that moves on the
+        page moves with the same "personality". */
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --fast: 140ms;
+  --slow: 260ms;
 }
 
-/* box-sizing: border-box means padding/border are included in an element's
-   width/height instead of added on top - makes layout math far less surprising. */
-* {
+/* ---------------------------------------------------------------------------
+   2. BASE
+   ------------------------------------------------------------------------ */
+
+/* border-box means padding and border count INSIDE an element's declared
+   width/height instead of being added on top - layout maths stops surprising
+   you the moment you set this. */
+*,
+*::before,
+*::after {
   box-sizing: border-box;
+}
+
+html {
+  /* Makes in-page anchor jumps glide instead of teleporting. */
+  scroll-behavior: smooth;
 }
 
 body {
   margin: 0;
+  min-height: 100vh;
   background: var(--bg);
   color: var(--text);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 15px;
+  line-height: 1.55;
+  /* Turns on the nicer letter shapes Inter ships with, and smooths rendering
+     of light text on a dark background (which otherwise looks chunky on Mac). */
+  font-feature-settings: "cv05", "ss01";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
+/* The ambient background: two huge, very soft colored blobs behind everything.
+   It is a fixed pseudo-element rather than a body background so it never
+   scrolls, and pointer-events: none keeps it from swallowing clicks. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(900px 600px at 12% -10%, rgba(91, 140, 255, 0.14), transparent 60%),
+    radial-gradient(800px 600px at 110% 10%, rgba(166, 123, 255, 0.12), transparent 55%),
+    radial-gradient(700px 500px at 50% 120%, rgba(34, 211, 238, 0.07), transparent 60%);
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 700;
+  letter-spacing: -0.02em; /* large text looks loose at default tracking; pulling it
+                              in slightly is what makes headings read as "designed" */
+  line-height: 1.25;
+}
+
+h1 { font-size: 1.6rem; }
+h2 { font-size: 1.05rem; }
+h3 { font-size: 0.95rem; }
+
+p { margin: 0; }
+
+a {
+  color: var(--accent-hot);
+  text-decoration: none;
+  transition: color var(--fast) var(--ease);
+}
+
+a:hover { color: var(--text); }
+
+/* A visible focus ring for keyboard users, and only for them. :focus-visible
+   fires on tab-navigation but not on mouse clicks, so the ring helps the
+   people who need it without flashing on every click. */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+}
+
+/* Custom scrollbars, so the scrolling panels (activity feed, comments) don't
+   get a bright default bar punched through the dark UI. */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.09);
+  border-radius: var(--r-pill);
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.18); background-clip: content-box; }
+
+/* ---------------------------------------------------------------------------
+   3. PRIMITIVES
+   ------------------------------------------------------------------------ */
+
+/* ---- Buttons --------------------------------------------------------------
+   A bare <button> is the PRIMARY action: filled with the brand gradient. The
+   quieter variants opt out by adding a class (.secondary / .ghost / .danger),
+   which keeps the markup in the pages short. */
 button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
   cursor: pointer;
-  background: var(--accent);
-  color: white;
-  border: none;
-  border-radius: 6px;
-  padding: 0.5rem 1rem;
-  font-size: 0.9rem;
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  padding: 0.55rem 1.05rem;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: #fff;
+  background: var(--gradient);
+  box-shadow: var(--shadow-glow);
+  transition: transform var(--fast) var(--ease), box-shadow var(--fast) var(--ease),
+    background var(--fast) var(--ease), border-color var(--fast) var(--ease), color var(--fast) var(--ease);
+  /* Stops a double-click from selecting the button's label text. */
+  user-select: none;
+  white-space: nowrap;
+}
+
+/* A 1px lift on hover and a 1px press on click. Tiny movements like these are
+   most of what separates a UI that feels responsive from one that feels dead. */
+button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 34px -12px rgba(91, 140, 255, 0.7);
+}
+
+button:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: var(--shadow-sm);
 }
 
 button:disabled {
-  opacity: 0.5;
-  cursor: default;
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
 }
 
+/* Quiet, outlined button for secondary actions sitting next to a primary one. */
 button.secondary {
-  background: transparent;
-  border: 1px solid var(--border);
-  color: var(--text);
+  background: rgba(255, 255, 255, 0.04);
+  border-color: var(--border-strong);
+  color: var(--text-soft);
+  box-shadow: none;
 }
 
-/* Destructive actions (currently just "delete incident"). It is deliberately
-   quiet until you hover it: a delete button sitting next to every row should
-   not shout for attention, but it must be unmistakably red once you reach
-   for it, so nobody clicks it thinking it is an ordinary action. */
+button.secondary:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: var(--text);
+  box-shadow: var(--shadow-md);
+}
+
+/* Even quieter: no border at all, for things like "Cancel". */
+button.ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--muted);
+  box-shadow: none;
+}
+
+button.ghost:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  box-shadow: none;
+}
+
+/* Destructive actions (deleting an incident). Deliberately quiet until you
+   hover it: a delete button sitting next to every row should not shout for
+   attention, but it must be unmistakably red once you reach for it, so nobody
+   clicks it thinking it is an ordinary action. */
 button.danger {
   background: transparent;
-  border: 1px solid #6b2b2b;
-  color: #ff9b9b;
+  border-color: var(--danger-line);
+  color: var(--danger);
+  box-shadow: none;
 }
 
-button.danger:hover {
-  background: #3a1d1d;
-  border-color: #8a3a3a;
+button.danger:hover:not(:disabled) {
+  background: var(--danger-fill);
+  border-color: var(--danger);
+  color: #ffd9d9;
+  box-shadow: 0 10px 26px -14px rgba(255, 107, 107, 0.8);
 }
 
-/* For buttons sitting inline with badges, where a full-size button would
-   make the whole row taller. */
+/* For buttons sitting inline with badges, where a full-size button would make
+   the whole row taller. */
 button.small {
-  padding: 0.25rem 0.6rem;
-  font-size: 0.8rem;
-}
-
-input,
-textarea,
-select {
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  color: var(--text);
-  padding: 0.5rem;
-  font-size: 0.9rem;
-  width: 100%;
-}
-
-label {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  font-size: 0.85rem;
-  color: var(--muted);
-}
-
-a {
-  color: var(--accent);
-  text-decoration: none;
-}
-
-.muted {
-  color: var(--muted);
-}
-
-.card {
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 1.25rem;
-}
-
-.page {
-  min-height: 100vh;
-}
-
-.page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 1rem 2rem;
-  border-bottom: 1px solid var(--border);
-}
-
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-
-.page-body {
-  /* How wide the content area may grow before it stops and centres itself.
-     900px was too tight for the two-column detail view, so long task titles
-     got squeezed into a narrow strip. */
-  max-width: 1140px;
-  margin: 0 auto;
-  padding: 1.5rem 2rem;
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.auth-page {
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.auth-card {
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 2rem;
-  width: 320px;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.error-banner {
-  background: #3a1d1d;
-  border: 1px solid #6b2b2b;
-  color: #ff9b9b;
-  padding: 0.5rem;
-  border-radius: 6px;
-  font-size: 0.85rem;
-}
-
-/* The colored severity/status pills (see components/Badges.tsx). .badge sets
-   the shared shape/spacing; each .badge-* variant below only overrides the color. */
-.badge {
-  display: inline-block;
-  padding: 0.15rem 0.6rem;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-
-.badge-low { background: #1d3a2a; color: #7be0a3; }
-.badge-medium { background: #3a341d; color: #e0c97b; }
-.badge-high { background: #3a2a1d; color: #e0a37b; }
-.badge-critical { background: #3a1d1d; color: #ff9b9b; }
-
-.badge-open { background: #3a1d1d; color: #ff9b9b; }
-.badge-investigating { background: #3a341d; color: #e0c97b; }
-.badge-resolved { background: #1d3a2a; color: #7be0a3; }
-
-.list-toolbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.create-form {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.incident-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.incident-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-  color: var(--text);
-}
-
-/* The clickable part of an incident row. It's now a link sitting INSIDE the
-   card rather than being the card itself, so the delete button next to it
-   isn't nested in a link. flex: 1 makes it take all the leftover width, and
-   min-width: 0 lets it shrink - without that, a long title would refuse to
-   wrap and push the badges off the edge. */
-.incident-row-main {
-  flex: 1;
-  min-width: 0;
-  color: var(--text);
-}
-
-.incident-row-main p {
-  margin: 0.25rem 0 0;
-}
-
-.incident-row-badges {
-  display: flex;
-  gap: 0.5rem;
-  flex-shrink: 0;
-  align-items: center;
-}
-
-.incident-title-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 1rem;
-}
-
-/* "Join incident" and "Delete" sit side by side in the detail page header. */
-.incident-title-actions {
-  display: flex;
-  gap: 0.5rem;
-  flex-shrink: 0;
-  align-items: center;
-}
-
-/* Shown in place of the "Join incident" button once you're a participant.
-   It deliberately reuses the green of .badge-resolved so it reads as a
-   calm statement of fact, and it is NOT styled as a button - there is
-   nothing to click, and making it look clickable would invite people to
-   press it expecting something to happen. */
-.joined-label {
-  background: #1d3a2a;
-  color: #7be0a3;
-  border-radius: 999px;
   padding: 0.3rem 0.7rem;
-  font-size: 0.8rem;
-  font-weight: 600;
-  white-space: nowrap;
+  font-size: 0.78rem;
+  border-radius: var(--r-sm);
 }
 
-.status-actions {
-  display: flex;
-  gap: 0.5rem;
-  margin-top: 1rem;
-}
-
-/* Tasks + Team Activity side by side on wide screens... */
-.detail-columns {
-  display: grid;
-  /* minmax(0, ...) is the important bit: without it, a grid column refuses to
-     shrink below the width of its widest child (here the long "assign to"
-     dropdown), which blows the layout out. The 1.15fr gives Tasks a little
-     more room than the activity feed, since task rows hold more. */
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr);
-  gap: 1rem;
-}
-
-/* ...but stacked into a single column on narrow/mobile screens. */
-@media (max-width: 900px) {
-  .detail-columns {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.task-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.task-row {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-/* The little circle/check to the left of each task. It is a real button -
-   clicking it cycles the task's status - so it needs to be comfortably
-   bigger than the surrounding text to be an easy click target. */
-.task-status-btn {
-  background: transparent;
-  padding: 0.25rem;
-  font-size: 1rem;
-  line-height: 1;
-  flex-shrink: 0; /* stops the icon being squashed when a task title is long */
-}
-
-.task-status-btn:hover .task-status-icon {
-  opacity: 0.75; /* small hint that the icon is clickable */
-}
-
-/* The icon glyph itself (○ ◉ ☑ - see components/Badges.tsx). Sized here
-   rather than on the button so the glyph can grow without also growing the
-   button's padding. */
-.task-status-icon {
-  display: inline-block;
-  font-size: 1.6rem;
-  line-height: 1;
-}
-
-/* One color per status: grey while nobody has started, green once work is
-   under way, and grey again when it's finished (the task title is already
-   struck through at that point, so done items deliberately fade back). */
-.task-status-todo { color: var(--muted); }
-.task-status-in-progress { color: #7be0a3; } /* same green as the RESOLVED badge */
-.task-status-done { color: var(--muted); }
-
-.task-title {
-  /* Take all the leftover space in the row. min-width: 0 lets this shrink
-     below its natural text width instead of pushing the row wider, and
-     overflow-wrap breaks a very long unbroken word instead of overflowing. */
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-/* The "assign this task to someone" dropdown. A <select> is as wide as its
-   longest <option> by default - here a full "Name - Job Title" line - and that
-   is what was crushing the task title. Pinning a sensible width keeps the row
-   balanced; a long selected name is simply truncated by the browser. */
-.task-row select {
-  flex: 0 1 15rem;
-  min-width: 0;
-  max-width: 45%;
-}
-
-.task-title.done {
-  text-decoration: line-through;
-  color: var(--muted);
-}
-
-.add-task-form {
-  display: flex;
-  gap: 0.5rem;
-  margin-top: 1rem;
-}
-
-.activity-feed {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-  max-height: 400px;
-  overflow-y: auto;
-}
-
-.activity-feed li {
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-  font-size: 0.85rem;
-  border-bottom: 1px solid var(--border);
-  padding-bottom: 0.5rem;
-}
-
-.activity-user {
-  font-weight: 600;
-}
-
-.activity-time {
-  font-size: 0.75rem;
-}
-
-/* ---- Tier 1 feature styles -------------------------------------------- */
-
-/* Three columns (Tasks / Discussion / Team Activity) is a lot for a laptop
-   screen, so drop to two in the middle range. The min-width half of this
-   query matters: without it this rule would also match phone widths and
-   override the single-column rule above, since it comes later in the file. */
-@media (max-width: 1200px) and (min-width: 901px) {
-  .detail-columns {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-}
-
-/* ---- Filter bar (incidents list) ---- */
-.filter-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  margin: 0.75rem 0 1rem;
-}
-
-.filter-search {
-  /* Takes the leftover space, so the search box grows and the dropdowns
-     stay their natural size. */
-  flex: 1 1 14rem;
-  min-width: 10rem;
-}
-
-.filter-checkbox {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-size: 0.85rem;
-  color: var(--muted);
-  white-space: nowrap;
-}
-
-.filter-checkbox input {
-  width: auto;
-  margin: 0;
-}
-
-.incident-row-department {
-  font-size: 0.75rem;
-}
-
-/* ---- SLA badges ---- */
-/* Counting down: quiet, because an incident inside its budget is normal. */
-.badge-sla-counting { background: #1d2a3a; color: #7bb6e0; }
-/* Acknowledged in time: the same green as RESOLVED, since it is good news. */
-.badge-sla-met { background: #1d3a2a; color: #7be0a3; }
-/* Breached: the loudest thing on the page, deliberately. */
-.badge-sla-breached {
-  background: #4a1414;
-  color: #ff9b9b;
-  /* A border as well as a fill, so it still reads as urgent for anyone who
-     cannot easily tell these reds from the other warm badge colors. */
-  border: 1px solid #ff9b9b;
-}
-
-.badge-department { background: #22262f; color: var(--muted); }
-
-/* ---- Presence ("who is here") ---- */
-.presence-bar {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.85rem;
-}
-
-/* The small green dot that says "this is live". */
-.presence-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #7be0a3;
-  /* A soft glow, so it reads as "connected" rather than as a stray pixel. */
-  box-shadow: 0 0 6px #7be0a3;
-}
-
-.presence-names {
-  color: var(--muted);
-  font-size: 0.75rem;
-  /* Long lists of names would push the layout around, so clip rather than
-     wrap - the full list is in the element's title tooltip either way. */
-  max-width: 22rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* ---- Incident Commander ---- */
-.commander-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: 1rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--border);
-}
-
-.commander-label {
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-.commander-row select {
-  max-width: 18rem;
-}
-
-/* ---- Comments ---- */
-.comment-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  max-height: 400px;
-  overflow-y: auto;
-}
-
-.comment {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-  border-bottom: 1px solid var(--border);
-  padding-bottom: 0.5rem;
-}
-
-.comment-head {
-  display: flex;
-  align-items: baseline;
-  gap: 0.5rem;
-}
-
-.comment-author {
-  font-weight: 600;
-  font-size: 0.85rem;
-}
-
-.comment-time {
-  font-size: 0.75rem;
-}
-
-.comment-body {
-  margin: 0;
-  font-size: 0.9rem;
-  /* Keeps the line breaks somebody typed, and wraps long pasted strings
-     (a stack trace, a URL) instead of letting them stretch the column. */
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+/* Full-width submit button, used by both auth forms. */
+button.block {
+  width: 100%;
+  padding: 0.7rem 1rem;
+  font-size: 0.92rem;
 }
 
 /* A button that looks like a link - for the small "delete" next to your own
@@ -552,25 +309,1528 @@ a {
   background: none;
   border: none;
   padding: 0;
-  color: var(--muted);
-  font-size: 0.75rem;
-  text-decoration: underline;
-  /* Pushes it to the far right of the comment header. */
-  margin-left: auto;
+  color: var(--faint);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  box-shadow: none;
+  margin-left: auto; /* pushes it to the far right of the comment header */
 }
 
 .link-button:hover {
-  color: #ff9b9b;
+  background: none;
+  box-shadow: none;
+  transform: none;
+  color: var(--danger);
 }
 
+/* ---- Form fields ---------------------------------------------------------- */
+input,
+textarea,
+select {
+  width: 100%;
+  background: var(--panel-inset);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  color: var(--text);
+  padding: 0.62rem 0.8rem;
+  font-family: inherit;
+  font-size: 0.875rem;
+  transition: border-color var(--fast) var(--ease), box-shadow var(--fast) var(--ease),
+    background var(--fast) var(--ease);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--faint);
+}
+
+/* The focus state does the work of telling you which field is live: the border
+   picks up the accent and a soft ring spreads behind it. */
+input:focus,
+textarea:focus,
+select:focus {
+  outline: none;
+  border-color: var(--accent);
+  background: var(--bg-soft);
+  box-shadow: 0 0 0 3px rgba(91, 140, 255, 0.16);
+}
+
+input:hover:not(:focus),
+textarea:hover:not(:focus),
+select:hover:not(:focus) {
+  border-color: var(--border-strong);
+}
+
+/* Replace the browser's default dropdown arrow with our own chevron, drawn as
+   an inline SVG background image, so selects match the rest of the UI. */
+select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238b94a8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.7rem center;
+  padding-right: 2rem;
+  cursor: pointer;
+}
+
+/* The dropdown list itself is drawn by the operating system, so it cannot be
+   styled much - but setting a dark background here stops a white flash on the
+   browsers that do respect it. */
+option,
+optgroup {
+  background: var(--panel-raised);
+  color: var(--text);
+}
+
+textarea {
+  resize: vertical;
+  min-height: 2.6rem;
+  line-height: 1.5;
+}
+
+/* A <label> wraps its field and stacks the caption above it. */
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+}
+
+label small {
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+/* ---- Cards and panels ----------------------------------------------------- */
+.card {
+  position: relative;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.025), rgba(255, 255, 255, 0)) , var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: 1.25rem;
+  box-shadow: var(--shadow-md);
+}
+
+/* The heading strip at the top of a panel: title on the left, a count pill or
+   action on the right, with a hairline under it. */
+.panel-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding-bottom: 0.85rem;
+  margin-bottom: 0.9rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.panel-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* The small tinted square holding each panel's icon. */
+.panel-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: var(--r-sm);
+  background: var(--gradient-soft);
+  border: 1px solid var(--border);
+  color: var(--accent-hot);
+}
+
+/* "3" next to the Tasks heading - a count, not a status, so it stays grey. */
+.panel-count {
+  margin-left: auto;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  padding: 0.1rem 0.55rem;
+}
+
+/* ---- Badges ---------------------------------------------------------------
+   The colored severity/status pills (see components/Badges.tsx). `.badge` sets
+   the shared shape and spacing; each `.badge-*` variant below only overrides
+   the three colors. */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--r-pill);
+  border: 1px solid transparent;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.badge-low       { background: var(--ok-fill);     color: var(--ok);     border-color: var(--ok-line); }
+.badge-medium    { background: var(--warn-fill);   color: var(--warn);   border-color: var(--warn-line); }
+.badge-high      { background: var(--high-fill);   color: var(--high);   border-color: var(--high-line); }
+.badge-critical  { background: var(--danger-fill); color: var(--danger); border-color: var(--danger-line); }
+
+.badge-open          { background: var(--danger-fill); color: var(--danger); border-color: var(--danger-line); }
+.badge-investigating { background: var(--warn-fill);   color: var(--warn);   border-color: var(--warn-line); }
+.badge-resolved      { background: var(--ok-fill);     color: var(--ok);     border-color: var(--ok-line); }
+
+/* Counting down: quiet, because an incident inside its budget is normal. */
+.badge-sla-counting { background: var(--info-fill); color: var(--info); border-color: var(--info-line); }
+/* Acknowledged in time: the same green as RESOLVED, since it is good news. */
+.badge-sla-met { background: var(--ok-fill); color: var(--ok); border-color: var(--ok-line); }
+/* Breached: the loudest thing on the page, deliberately - a solid red fill
+   plus a slow pulse, so it is still unmistakable for anyone who cannot easily
+   tell these reds apart from the other warm badge colors. */
+.badge-sla-breached {
+  background: rgba(255, 107, 107, 0.2);
+  color: #ffc2c2;
+  border-color: var(--danger);
+  animation: pulse-danger 2.4s var(--ease) infinite;
+}
+
+/* A neutral pill, used for department names - information, not status. */
+.badge-department {
+  background: rgba(255, 255, 255, 0.045);
+  color: var(--text-soft);
+  border-color: var(--border);
+  text-transform: none;
+  letter-spacing: 0.01em;
+  font-weight: 600;
+}
+
+/* ---- Avatars --------------------------------------------------------------
+   There are no profile pictures in this app, so an avatar is the person's
+   initials on a colored disc. components/Avatar.tsx picks the color from a
+   hash of their name, so the same person is always the same color. */
+.avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: var(--shadow-sm);
+}
+
+.avatar-sm { width: 24px; height: 24px; font-size: 0.6rem; }
+.avatar-lg { width: 40px; height: 40px; font-size: 0.85rem; }
+
+/* Overlapping avatars, for "who is watching this incident". The negative
+   margin pulls each one onto the previous, and row-reverse + the stacking
+   order below keeps the LEFTMOST avatar on top, which reads correctly. */
+.avatar-stack {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+}
+
+.avatar-stack .avatar:not(:last-child) {
+  margin-left: -9px;
+}
+
+.avatar-stack .avatar {
+  border: 2px solid var(--bg-soft);
+}
+
+/* ---- Small shared bits ---------------------------------------------------- */
+.muted { color: var(--muted); }
+.faint { color: var(--faint); }
+
+/* A one-line error message. Used for failed logins, refused deletes, and
+   anything else the backend says no to. */
+.error-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  background: var(--danger-fill);
+  border: 1px solid var(--danger-line);
+  color: #ffc9c9;
+  padding: 0.65rem 0.8rem;
+  border-radius: var(--r-md);
+  font-size: 0.83rem;
+  animation: fade-up var(--slow) var(--ease);
+}
+
+.error-banner svg { flex-shrink: 0; margin-top: 2px; }
+
+/* Shown where a list has nothing in it. An empty area with a short sentence
+   explaining why beats a blank space that looks like a loading bug. */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 2.25rem 1rem;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.empty-state .empty-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: var(--r-md);
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--border);
+  color: var(--faint);
+  margin-bottom: 0.2rem;
+}
+
+.empty-state strong { color: var(--text-soft); font-size: 0.95rem; }
+
+/* Grey placeholder blocks shown while data is loading, instead of the word
+   "Loading...". They tell you the SHAPE of what is coming, which makes the
+   wait feel shorter. The moving highlight is the `shimmer` keyframes below. */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: var(--r-md);
+}
+
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.06), transparent);
+  transform: translateX(-100%);
+  animation: shimmer 1.4s infinite;
+}
+
+.skeleton-card { height: 86px; }
+
+/* ---------------------------------------------------------------------------
+   4. LAYOUT - app shell and top bar
+   ------------------------------------------------------------------------ */
+.page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* The sticky header. `position: sticky` keeps it pinned to the top of the
+   viewport once you scroll past it, and the blur behind it (backdrop-filter)
+   is what makes the content scrolling underneath look frosted rather than
+   just hidden. */
+.page-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.8rem 1.75rem;
+  background: rgba(7, 9, 16, 0.72);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  border-bottom: 1px solid var(--border);
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* ---- Brand lockup (logo mark + wordmark), used in the header and on the
+        auth screens. */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--text);
+}
+
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: var(--gradient);
+  color: #fff;
+  box-shadow: var(--shadow-glow);
+}
+
+.brand-mark.lg { width: 46px; height: 46px; border-radius: 14px; }
+
+.brand-name {
+  font-size: 1.02rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+/* The lighter half of "Incident/Flow", so the wordmark has some character
+   without needing a second font. */
+.brand-name span { color: var(--accent-hot); }
+
+.brand-tag {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+/* ---- The signed-in user chip in the top right. */
+.user-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.3rem 0.75rem 0.3rem 0.35rem;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+}
+
+.user-chip-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.user-chip-name { font-size: 0.8rem; font-weight: 600; }
+.user-chip-role { font-size: 0.68rem; color: var(--faint); }
+
+/* On a phone the chip's text is the first thing to go - the avatar alone
+   still says who is signed in. */
+@media (max-width: 640px) {
+  .user-chip-text { display: none; }
+  .page-header { padding: 0.7rem 1rem; }
+}
+
+/* ---- The centred content column every page renders into. */
+.page-body {
+  flex: 1;
+  width: 100%;
+  /* How wide the content area may grow before it stops and centres itself.
+     1140px comfortably fits the detail page's three columns without the long
+     "assign to" dropdowns squeezing the task titles. */
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 1.75rem 1.75rem 3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+@media (max-width: 640px) {
+  .page-body { padding: 1.1rem 1rem 2.5rem; }
+}
+
+/* The "Incidents" title block with its action button on the right. */
+.list-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.list-toolbar h2 {
+  font-size: 1.45rem;
+  letter-spacing: -0.03em;
+}
+
+.toolbar-sub {
+  font-size: 0.82rem;
+  color: var(--muted);
+  margin-top: 0.15rem;
+}
+
+/* A back link with a chevron that slides left on hover - a small cue that it
+   goes somewhere rather than doing something. */
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.83rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.back-link:hover { color: var(--text); }
+
+.back-link svg { transition: transform var(--fast) var(--ease); }
+.back-link:hover svg { transform: translateX(-3px); }
+
+/* ---------------------------------------------------------------------------
+   5a. PAGES - login and register
+   ---------------------------------------------------------------------------
+   Both auth screens use the same two-panel split: a marketing/brand panel on
+   the left, the form on the right. On narrow screens the left panel is hidden
+   entirely rather than stacked, because on a phone the only thing you came
+   here to do is sign in.
+   ------------------------------------------------------------------------ */
+.auth-shell {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+}
+
+@media (max-width: 980px) {
+  .auth-shell { grid-template-columns: 1fr; }
+  .auth-aside { display: none; }
+}
+
+/* ---- Left panel: what this product is. */
+.auth-aside {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 3rem;
+  background: linear-gradient(160deg, #0d1220 0%, #0a0d16 55%, #0b0a18 100%);
+  border-right: 1px solid var(--border);
+}
+
+/* A faint grid of lines over the panel, like graph paper. Two repeating
+   linear-gradients crossed over each other, masked so the grid fades out
+   towards the bottom instead of stopping with a hard edge. */
+.auth-aside::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+  background-size: 42px 42px;
+  mask-image: linear-gradient(180deg, #000 0%, transparent 85%);
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 85%);
+}
+
+/* A large soft glow bleeding in from the top-left corner. */
+.auth-aside::after {
+  content: "";
+  position: absolute;
+  top: -22%;
+  left: -14%;
+  width: 70%;
+  height: 70%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(91, 140, 255, 0.3), transparent 65%);
+  filter: blur(26px);
+}
+
+/* Everything inside the panel needs to sit ABOVE the two decorative layers
+   above, which is what this z-index does. */
+.auth-aside > * { position: relative; z-index: 1; }
+
+.auth-headline {
+  font-size: 2.45rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+  margin: 2.5rem 0 0.9rem;
+  max-width: 13ch;
+}
+
+/* The gradient-filled words in the headline. The trick: paint the text's own
+   box with a gradient, then clip that paint to the glyph shapes and make the
+   text itself transparent so the gradient shows through. */
+.gradient-text {
+  background: linear-gradient(135deg, var(--accent-hot), var(--violet) 60%, var(--cyan));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.auth-sub {
+  font-size: 0.97rem;
+  color: var(--muted);
+  max-width: 38ch;
+  line-height: 1.65;
+}
+
+.auth-features {
+  list-style: none;
+  margin: 2.25rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.auth-features li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  font-size: 0.88rem;
+  color: var(--text-soft);
+}
+
+/* The green tick disc next to each feature line. */
+.feature-tick {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: var(--ok-fill);
+  border: 1px solid var(--ok-line);
+  color: var(--ok);
+}
+
+/* The little stats strip along the bottom of the panel. */
+.auth-stats {
+  display: flex;
+  gap: 2.25rem;
+  margin-top: 2.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--border);
+}
+
+.auth-stat-value {
+  font-size: 1.3rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.auth-stat-label {
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+/* ---- Right panel: the form itself. */
+.auth-main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2.5rem 1.5rem;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 380px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  animation: fade-up var(--slow) var(--ease);
+}
+
+/* The register form has eight fields, so it gets a wider card and lays some
+   of them out two-across (see .field-row below). */
+.auth-card.wide { max-width: 540px; }
+
+.auth-card h1 {
+  font-size: 1.5rem;
+  margin-top: 0.4rem;
+}
+
+.auth-card-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-bottom: 0.4rem;
+}
+
+/* Two fields side by side, collapsing to one column on a phone. */
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.85rem;
+}
+
+@media (max-width: 560px) {
+  .field-row { grid-template-columns: 1fr; }
+}
+
+/* The "or" divider and the footer line under the submit button. */
+.auth-foot {
+  margin-top: 0.3rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.84rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+.auth-foot a { font-weight: 600; }
+
+/* The brand lockup shown above the form on narrow screens, where the left
+   panel (which normally carries the branding) is hidden. */
+.auth-brand-inline {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.5rem;
+}
+
+/* ---------------------------------------------------------------------------
+   5b. PAGES - incidents list
+   ------------------------------------------------------------------------ */
+
+/* ---- The row of summary tiles at the top of the dashboard.
+        auto-fit + minmax means "fit as many 150px+ columns as will go, then
+        stretch them to fill" - so the tiles reflow from 4-across to 2-across
+        to 1-across with no media queries at all. */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(158px, 1fr));
+  gap: 0.85rem;
+}
+
+.stat-card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.95rem 1rem;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  transition: transform var(--fast) var(--ease), border-color var(--fast) var(--ease);
+}
+
+.stat-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-strong);
+}
+
+/* A colored bar down the left edge of each tile. `currentColor` picks up
+   whatever color the tile's variant class set, so one rule covers all four. */
+.stat-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: currentColor;
+  opacity: 0.8;
+}
+
+/* The icon glyph sits on a tinted disc of the same hue. The flat rgba fill is
+   the fallback for browsers without color-mix(), which blends the tile's own
+   color with transparency so all four tints stay consistent. */
+.stat-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  background: color-mix(in srgb, currentColor 15%, transparent);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.stat-text { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
+
+.stat-value {
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: var(--text);
+  font-variant-numeric: tabular-nums; /* digits all take the same width, so the number
+                                         doesn't jiggle as counts change live */
+}
+
+.stat-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* The four tile variants. Each only sets `color`; the bar, icon disc and icon
+   all inherit it through currentColor above. */
+.stat-total    { color: var(--accent-hot); }
+.stat-open     { color: var(--danger); }
+.stat-active   { color: var(--warn); }
+.stat-resolved { color: var(--ok); }
+
+/* ---- Filter bar ---- */
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.75rem;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+}
+
+/* A wrapper so the magnifying-glass icon can be positioned inside the input.
+   The input gets extra left padding to leave room for it. */
+.search-wrap {
+  position: relative;
+  flex: 1 1 15rem;
+  min-width: 11rem;
+  display: flex;
+  align-items: center;
+}
+
+.search-wrap svg {
+  position: absolute;
+  left: 0.7rem;
+  color: var(--faint);
+  pointer-events: none; /* clicks pass straight through the icon to the input */
+}
+
+.filter-search { padding-left: 2.1rem; }
+
+.filter-select { flex: 0 0 auto; width: auto; min-width: 9.5rem; }
+
+.filter-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+  cursor: pointer;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--panel-inset);
+  transition: border-color var(--fast) var(--ease), color var(--fast) var(--ease);
+}
+
+.filter-checkbox:hover { border-color: var(--border-strong); color: var(--text-soft); }
+
+.filter-checkbox input {
+  width: auto;
+  margin: 0;
+  accent-color: var(--accent); /* recolors the browser's own checkbox tick */
+  cursor: pointer;
+}
+
+/* ---- Incident cards ---- */
+.incident-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.incident-row {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.15rem;
+  color: var(--text);
+  transition: transform var(--fast) var(--ease), border-color var(--fast) var(--ease),
+    box-shadow var(--fast) var(--ease), background var(--fast) var(--ease);
+  animation: fade-up var(--slow) var(--ease) backwards;
+}
+
+.incident-row:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-lg);
+}
+
+/* The severity stripe down the left edge of every card. It starts thin and
+   widens on hover, which gives the whole row a sense of responding to you.
+   The color comes from the .sev-* class the page puts on the card. */
+.incident-row::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: currentColor;
+  transition: width var(--fast) var(--ease);
+}
+
+.incident-row:hover::before { width: 5px; }
+
+/* `color` here is only used by the stripe above - the card's TEXT colors are
+   set explicitly on the elements inside, so they stay readable. */
+.sev-LOW      { color: var(--ok); }
+.sev-MEDIUM   { color: var(--warn); }
+.sev-HIGH     { color: var(--high); }
+.sev-CRITICAL { color: var(--danger); }
+
+/* The clickable part of an incident row. It is a link sitting INSIDE the card
+   rather than being the card itself, so the delete button next to it isn't
+   nested in a link. flex: 1 makes it take all the leftover width, and
+   min-width: 0 lets it shrink - without that, a long title would refuse to
+   wrap and push the badges off the edge. */
+.incident-row-main {
+  flex: 1;
+  min-width: 0;
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.incident-row-main:hover { color: var(--text); }
+
+.incident-row-title {
+  font-size: 0.98rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--text);
+  transition: color var(--fast) var(--ease);
+}
+
+.incident-row-main:hover .incident-row-title { color: var(--accent-hot); }
+
+/* The one-line description. -webkit-line-clamp cuts it off after two lines
+   with an ellipsis, so one essay-length description can't make its card four
+   times taller than its neighbours. */
+.incident-row-desc {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* The grey metadata line under the description: #id · department · age. */
+.incident-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  font-size: 0.74rem;
+  color: var(--faint);
+  margin-top: 0.1rem;
+}
+
+.incident-meta .dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.6;
+}
+
+/* The incident's numeric id, in a monospace font so it reads as an
+   identifier rather than as part of the sentence. */
+.incident-id {
+  font-family: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  font-size: 0.7rem;
+  color: var(--faint);
+}
+
+.incident-row-badges {
+  display: flex;
+  gap: 0.45rem;
+  flex-shrink: 0;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* On a phone the badges move below the text instead of fighting it for width. */
+@media (max-width: 720px) {
+  .incident-row { flex-direction: column; align-items: flex-start; }
+  .incident-row-badges { justify-content: flex-start; }
+}
+
+/* ---- The "new incident" form that slides open under the toolbar ---- */
+.create-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  animation: fade-up var(--slow) var(--ease);
+}
+
+.create-form-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-bottom: 0.8rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.create-form-actions {
+  display: flex;
+  gap: 0.6rem;
+  justify-content: flex-end;
+  margin-top: 0.3rem;
+}
+
+/* ---------------------------------------------------------------------------
+   5c. PAGES - incident detail
+   ------------------------------------------------------------------------ */
+
+/* ---- The hero card at the top: title, actions, badges, commander, status.
+        It gets a gradient wash and a thicker left stripe in the incident's
+        severity color, so the moment the page opens you know how bad this is. */
+.incident-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 1.5rem 1.65rem;
+  background:
+    radial-gradient(900px 300px at 0% 0%, rgba(91, 140, 255, 0.1), transparent 70%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0)),
+    var(--panel);
+}
+
+.incident-hero::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: currentColor;
+}
+
+.incident-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1.25rem;
+}
+
+.incident-hero h1 {
+  font-size: 1.75rem;
+  color: var(--text);
+  letter-spacing: -0.035em;
+}
+
+.incident-hero-desc {
+  margin-top: 0.6rem;
+  font-size: 0.92rem;
+  color: var(--text-soft);
+  max-width: 68ch;
+  line-height: 1.6;
+  white-space: pre-wrap; /* keeps the line breaks whoever reported it typed */
+}
+
+/* "Join incident", "Acknowledge", "Escalate" and "Delete" sit side by side in
+   the hero's top-right corner. */
+.incident-title-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-shrink: 0;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+@media (max-width: 780px) {
+  .incident-title-row { flex-direction: column; }
+  .incident-title-actions { justify-content: flex-start; }
+}
+
+/* Shown in place of the "Join incident" button once you're a participant.
+   It deliberately reuses the green of the RESOLVED badge so it reads as a calm
+   statement of fact, and it is NOT styled as a button - there is nothing to
+   click, and making it look clickable would invite people to press it
+   expecting something to happen. */
+.joined-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: var(--ok-fill);
+  border: 1px solid var(--ok-line);
+  color: var(--ok);
+  border-radius: var(--r-pill);
+  padding: 0.4rem 0.8rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* The badge strip under the description. */
+.hero-badges {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  margin-top: 1rem;
+}
+
+/* ---- The meta grid: commander, reported-by, participants, acknowledged.
+        Facts about the incident, laid out as labelled cells. */
+.hero-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 0.9rem;
+  margin-top: 1.25rem;
+  padding-top: 1.15rem;
+  border-top: 1px solid var(--border);
+}
+
+.meta-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.meta-label {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.meta-value {
+  font-size: 0.86rem;
+  color: var(--text-soft);
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.meta-value strong { font-weight: 600; color: var(--text); }
+
+/* The commander dropdown sits in its own cell and must not grow wider than it. */
+.meta-cell select { max-width: 100%; }
+
+/* ---- The status switcher, styled as one segmented control rather than three
+        separate buttons, because the three options are one choice. */
+.status-switch {
+  display: inline-flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  margin-top: 1.25rem;
+  background: var(--panel-inset);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+}
+
+.status-switch button {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: var(--muted);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  padding: 0.4rem 0.9rem;
+  border-radius: var(--r-sm);
+}
+
+.status-switch button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  transform: none;
+  box-shadow: none;
+}
+
+/* The currently-selected segment. It is `disabled` in the markup (you can't
+   set the status it already has), so the usual disabled fade is overridden
+   here - this one is disabled because it is ACTIVE, not unavailable. */
+.status-switch button.is-active {
+  background: var(--gradient);
+  color: #fff;
+  opacity: 1;
+  box-shadow: var(--shadow-sm);
+}
+
+/* ---- Presence ("who is here") in the page header ---- */
+.presence-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.82rem;
+  padding: 0.3rem 0.8rem 0.3rem 0.35rem;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+}
+
+/* The small green dot that says "this is live". The ::after ring expanding out
+   of it is the radar ping - see the `ping` keyframes at the bottom. */
+.presence-dot {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 8px var(--ok);
+}
+
+.presence-dot::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 1px solid var(--ok);
+  animation: ping 2s var(--ease) infinite;
+}
+
+.presence-text { font-weight: 600; color: var(--text-soft); white-space: nowrap; }
+
+/* ---- Three-column body: Tasks / Discussion / Team Activity --------------- */
+.detail-columns {
+  display: grid;
+  /* minmax(0, ...) is the important bit: without it, a grid column refuses to
+     shrink below the width of its widest child (here the long "assign to"
+     dropdown), which blows the layout out. The 1.1fr gives Tasks a little more
+     room than the other two, since task rows hold more. */
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+/* Three columns is a lot for a laptop screen, so drop to two in the middle
+   range. The min-width half of this query matters: without it this rule would
+   also match phone widths and override the single-column rule below. */
+@media (max-width: 1200px) and (min-width: 901px) {
+  .detail-columns { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+
+/* Stacked into a single column on narrow/mobile screens. */
+@media (max-width: 900px) {
+  .detail-columns { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Each column is a flex column so its "add" form can be pinned to the bottom
+   with margin-top: auto, keeping the three panels visually aligned. */
+.detail-columns .card {
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---- Tasks ---- */
+.task-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.task-row {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.4rem 0.45rem;
+  border-radius: var(--r-sm);
+  border: 1px solid transparent;
+  transition: background var(--fast) var(--ease), border-color var(--fast) var(--ease);
+}
+
+.task-row:hover {
+  background: rgba(255, 255, 255, 0.03);
+  border-color: var(--border);
+}
+
+/* The little circle/check to the left of each task. It is a real button -
+   clicking it cycles the task's status - so it needs to be a comfortable click
+   target, and it must not look like the page's filled buttons. */
+.task-status-btn {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0.1rem;
+  line-height: 1;
+  flex-shrink: 0; /* stops the icon being squashed when a task title is long */
+}
+
+.task-status-btn:hover:not(:disabled) {
+  background: transparent;
+  box-shadow: none;
+  transform: scale(1.15);
+}
+
+/* One color per status: grey while nobody has started, blue once work is under
+   way, and green when it is finished. */
+.task-status-icon { display: grid; place-items: center; }
+.task-status-todo { color: var(--faint); }
+.task-status-in-progress { color: var(--accent-hot); }
+.task-status-done { color: var(--ok); }
+
+.task-title {
+  /* Take all the leftover space in the row. min-width: 0 lets this shrink below
+     its natural text width instead of pushing the row wider, and overflow-wrap
+     breaks a very long unbroken word instead of overflowing. */
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 0.86rem;
+  color: var(--text-soft);
+  overflow-wrap: anywhere;
+  transition: color var(--fast) var(--ease);
+}
+
+.task-title.done {
+  text-decoration: line-through;
+  text-decoration-color: var(--faint);
+  color: var(--faint);
+}
+
+/* The "assign this task to someone" dropdown. A <select> is as wide as its
+   longest <option> by default - here a full "Name - Job Title" line - and that
+   is what was crushing the task title. Pinning a sensible width keeps the row
+   balanced; a long selected name is simply truncated by the browser. */
+.task-row select {
+  flex: 0 1 11rem;
+  min-width: 0;
+  max-width: 45%;
+  font-size: 0.78rem;
+  padding: 0.3rem 1.7rem 0.3rem 0.5rem;
+  background-color: transparent;
+  border-color: transparent;
+  color: var(--muted);
+}
+
+.task-row:hover select { border-color: var(--border); background-color: var(--panel-inset); }
+
+/* A form pinned to the bottom of a panel - "add a task", "write a message". */
+.add-task-form,
 .add-comment-form {
   display: flex;
   gap: 0.5rem;
-  margin-top: 1rem;
+  margin-top: auto;
+  padding-top: 0.9rem;
   align-items: flex-start;
 }
 
-.add-comment-form textarea {
+.add-comment-form textarea { flex: 1; }
+
+/* ---- Discussion ---- */
+.comment-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 0.2rem 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  max-height: 420px;
+  overflow-y: auto;
   flex: 1;
-  resize: vertical;
+}
+
+/* Each message is an avatar on the left and a bubble on the right. */
+.comment {
+  display: flex;
+  gap: 0.6rem;
+  animation: fade-up var(--slow) var(--ease);
+}
+
+.comment-bubble {
+  flex: 1;
+  min-width: 0;
+  background: var(--panel-raised);
+  border: 1px solid var(--border);
+  border-radius: 0 var(--r-md) var(--r-md) var(--r-md); /* square top-left corner points at the avatar */
+  padding: 0.55rem 0.7rem;
+}
+
+/* Your own messages are tinted with the brand color, so a thread of five
+   people is scannable at a glance. */
+.comment.is-mine .comment-bubble {
+  background: rgba(91, 140, 255, 0.09);
+  border-color: rgba(91, 140, 255, 0.22);
+}
+
+.comment-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-bottom: 0.15rem;
+}
+
+.comment-author { font-weight: 600; font-size: 0.8rem; color: var(--text); }
+.comment-time { font-size: 0.7rem; color: var(--faint); }
+
+.comment-body {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--text-soft);
+  /* Keeps the line breaks somebody typed, and wraps long pasted strings (a
+     stack trace, a URL) instead of letting them stretch the column. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* ---- Team Activity, drawn as a vertical timeline ---- */
+.activity-feed {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  max-height: 420px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+/* Each entry is indented to leave room for the line and dot drawn by the two
+   pseudo-elements below. */
+.activity-feed li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0 0 1rem 1.35rem;
+  font-size: 0.82rem;
+}
+
+/* The vertical line connecting the dots. Drawn per-entry rather than as one
+   long line so it naturally stops at the last item. */
+.activity-feed li::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 1.15rem;
+  bottom: 0;
+  width: 1px;
+  background: var(--border);
+}
+
+.activity-feed li:last-child { padding-bottom: 0; }
+.activity-feed li:last-child::before { display: none; }
+
+/* The dot itself, sitting on the line. */
+.activity-feed li::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.42rem;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--panel);
+  border: 2px solid var(--accent);
+}
+
+/* The newest entry is highlighted, since on a live page that is the one that
+   just changed under your eyes. */
+.activity-feed li:first-child::after {
+  background: var(--accent);
+  box-shadow: 0 0 0 3px rgba(91, 140, 255, 0.18);
+}
+
+.activity-user { font-weight: 600; font-size: 0.8rem; color: var(--text); }
+.activity-message { color: var(--text-soft); }
+.activity-time { font-size: 0.7rem; color: var(--faint); }
+
+/* ---- The two full-page states: "deleted by someone else" and "no access" --
+        A centred card rather than a bare sentence on an empty page. */
+.state-page {
+  min-height: 70vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1rem;
+}
+
+.state-card {
+  max-width: 440px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 2.25rem 1.75rem;
+}
+
+.state-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--r-md);
+  background: var(--danger-fill);
+  border: 1px solid var(--danger-line);
+  color: var(--danger);
+}
+
+/* ---------------------------------------------------------------------------
+   6. MOTION
+   ------------------------------------------------------------------------ */
+
+/* Content easing up into place as it appears. Used on cards, comments and
+   error banners. */
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* The moving highlight across a loading skeleton. */
+@keyframes shimmer {
+  to { transform: translateX(100%); }
+}
+
+/* The expanding ring around the live-presence dot. */
+@keyframes ping {
+  0%   { opacity: 0.7; transform: scale(0.8); }
+  70%  { opacity: 0;   transform: scale(2.1); }
+  100% { opacity: 0;   transform: scale(2.1); }
+}
+
+/* The slow red breathing on a breached SLA badge. */
+@keyframes pulse-danger {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 107, 107, 0.35); }
+  50%      { box-shadow: 0 0 0 5px rgba(255, 107, 107, 0); }
+}
+
+/* Anyone who has asked their operating system for less motion (an accessibility
+   setting, often used by people who get motion sickness or migraines from
+   animation) gets a still interface. The styling is identical; only the
+   movement stops. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* A router <Link> that should LOOK like a secondary button. A real <button>
+   nested inside a link is invalid HTML (one interactive element inside
+   another), so where the thing is navigation, the link itself gets the
+   button's styling instead. */
+.button-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.55rem 1.05rem;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border-strong);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-soft);
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition: background var(--fast) var(--ease), border-color var(--fast) var(--ease),
+    color var(--fast) var(--ease), transform var(--fast) var(--ease);
+}
+
+.button-link:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: var(--text);
+  transform: translateY(-1px);
 }

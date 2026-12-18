@@ -1,10 +1,13 @@
-// The login form. Notice this component doesn't talk to the API directly -
-// it calls `login()` from AuthContext, which handles the actual request and
+// The login form. Notice this component doesn't talk to the API directly - it
+// calls `login()` from AuthContext, which handles the actual request and
 // updates the shared "who is logged in" state that the rest of the app reads.
 import { FormEvent, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { ApiError } from "../api/client";
+import { AuthLayout } from "../components/AuthLayout";
+import { Brand } from "../components/Brand";
+import { IconAlert } from "../components/Icons";
 
 export function LoginPage() {
   const { login } = useAuth();
@@ -31,26 +34,59 @@ export function LoginPage() {
   }
 
   return (
-    <div className="auth-page">
-      <form className="auth-card" onSubmit={handleSubmit}>
-        <h1>IncidentFlow</h1>
-        <p className="muted">Sign in to your account</p>
-        {error && <div className="error-banner">{error}</div>}
+    <AuthLayout>
+      <form className="auth-card card" onSubmit={handleSubmit}>
+        {/* The logo only appears here on narrow screens, where AuthLayout's
+            branded left panel is hidden - see .auth-aside in index.css. */}
+        <div className="auth-brand-inline">
+          <Brand />
+        </div>
+
+        <div className="auth-card-head">
+          <h1>Welcome back</h1>
+          <p className="muted">Sign in to pick up the incident board.</p>
+        </div>
+
+        {error && (
+          <div className="error-banner">
+            <IconAlert size={15} />
+            <span>{error}</span>
+          </div>
+        )}
+
         <label>
           Email
-          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@company.com"
+            autoComplete="email"
+            required
+          />
         </label>
         <label>
           Password
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="••••••••"
+            // Tells the browser's password manager this is an existing login
+            // rather than a new sign-up, so it offers to fill it in.
+            autoComplete="current-password"
+            required
+          />
         </label>
-        <button type="submit" disabled={submitting}>
+
+        <button type="submit" className="block" disabled={submitting}>
           {submitting ? "Signing in..." : "Sign in"}
         </button>
-        <p className="muted">
-          No account? <Link to="/register">Register</Link>
+
+        <p className="auth-foot">
+          No account? <Link to="/register">Create one</Link>
         </p>
       </form>
-    </div>
+    </AuthLayout>
   );
 }
