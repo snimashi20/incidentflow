@@ -12,7 +12,17 @@ import { IncidentDetailPage } from "./pages/IncidentDetailPage";
  * for every route except /login and /register themselves. */
 function RequireAuth({ children }: { children: React.ReactElement }) {
   const { user, loading } = useAuth();
-  if (loading) return <div className="page-body">Loading...</div>;
+  // While the stored token is being checked, show the shell of a page rather
+  // than the word "Loading" - on a fast connection this flashes by, and a grey
+  // placeholder block flashing by looks far less broken than text does.
+  if (loading)
+    return (
+      <div className="page-body" aria-hidden="true">
+        <div className="skeleton" style={{ height: 72 }} />
+        <div className="skeleton skeleton-card" />
+        <div className="skeleton skeleton-card" />
+      </div>
+    );
   if (!user) return <Navigate to="/login" replace />;
   return children;
 }
