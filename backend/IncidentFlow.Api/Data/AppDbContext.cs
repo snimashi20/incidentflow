@@ -245,36 +245,65 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     {
         var now = DateTime.UtcNow;
 
+        // "Was this timestamp left unset?" - `default` for a DateTime is
+        // DateTime.MinValue (1st January 0001), which is what a property
+        // holds when nobody assigned it.
+        //
+        // Why this check matters: stamping unconditionally would overwrite a
+        // timestamp the caller set ON PURPOSE. The demo seeder is exactly
+        // that caller - it writes incidents dated minutes or days in the past
+        // so the board looks like a working day rather than eighteen things
+        // that all happened in the same second (see DatabaseSeeder.cs).
+        // Endpoint code never sets these itself, so it still gets `now`
+        // stamped for free, which is the whole point of this method.
+        static bool IsUnset(DateTime value) => value == default;
+
         foreach (var entry in ChangeTracker.Entries<User>())
         {
-            if (entry.State == EntityState.Added) entry.Entity.CreatedAt = now;
+            if (entry.State == EntityState.Added && IsUnset(entry.Entity.CreatedAt))
+                entry.Entity.CreatedAt = now;
         }
 
         foreach (var entry in ChangeTracker.Entries<ActivityLog>())
         {
-            if (entry.State == EntityState.Added) entry.Entity.CreatedAt = now;
+            if (entry.State == EntityState.Added && IsUnset(entry.Entity.CreatedAt))
+                entry.Entity.CreatedAt = now;
         }
 
         foreach (var entry in ChangeTracker.Entries<IncidentParticipant>())
         {
-            if (entry.State == EntityState.Added) entry.Entity.JoinedAt = now;
+            if (entry.State == EntityState.Added && IsUnset(entry.Entity.JoinedAt))
+                entry.Entity.JoinedAt = now;
         }
 
         foreach (var entry in ChangeTracker.Entries<Comment>())
         {
-            if (entry.State == EntityState.Added) entry.Entity.CreatedAt = now;
+            if (entry.State == EntityState.Added && IsUnset(entry.Entity.CreatedAt))
+                entry.Entity.CreatedAt = now;
         }
 
         foreach (var entry in ChangeTracker.Entries<Incident>())
         {
-            if (entry.State == EntityState.Added) entry.Entity.CreatedAt = now;
-            if (entry.State is EntityState.Added or EntityState.Modified) entry.Entity.UpdatedAt = now;
+            if (entry.State == EntityState.Added && IsUnset(entry.Entity.CreatedAt))
+                entry.Entity.CreatedAt = now;
+
+            // UpdatedAt behaves differently from CreatedAt on an EDIT: changing
+            // a row means its UpdatedAt is now, whatever it used to say, so a
+            // Modified entry is always restamped. Only a brand new row gets to
+            // keep an UpdatedAt somebody chose.
+            if (entry.State == EntityState.Modified) entry.Entity.UpdatedAt = now;
+            else if (entry.State == EntityState.Added && IsUnset(entry.Entity.UpdatedAt))
+                entry.Entity.UpdatedAt = now;
         }
 
         foreach (var entry in ChangeTracker.Entries<TaskItem>())
         {
-            if (entry.State == EntityState.Added) entry.Entity.CreatedAt = now;
-            if (entry.State is EntityState.Added or EntityState.Modified) entry.Entity.UpdatedAt = now;
+            if (entry.State == EntityState.Added && IsUnset(entry.Entity.CreatedAt))
+                entry.Entity.CreatedAt = now;
+
+            if (entry.State == EntityState.Modified) entry.Entity.UpdatedAt = now;
+            else if (entry.State == EntityState.Added && IsUnset(entry.Entity.UpdatedAt))
+                entry.Entity.UpdatedAt = now;
         }
     }
 }
